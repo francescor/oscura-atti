@@ -255,3 +255,11 @@ def test_nine_digit_codes_are_not_mobiles():
 def test_birth_with_ocr_glued_words():
     assert [f.text for f in it.find_birth("della defunta Lucia Zanin, nataa Villa Inventata il 05/02/1993;")] == \
         ["a Villa Inventata il 05/02/1993"]
+
+
+def test_iban_with_a_character_glued_by_ocr():
+    # Scans: OCR read a stray "1" in front of the code ("IBAN 1IT60...").
+    from oscura_atti.recognizers.common import find_ibans
+    iban = "IT60X0542811101000000123456"
+    found = [f.text for f in find_ibans(f"sul conto IBAN 1{iban} intestato")]
+    assert any(iban in f for f in found)

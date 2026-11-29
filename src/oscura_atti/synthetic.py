@@ -197,7 +197,10 @@ def _body(kind: str, rng: random.Random, people: list[Person], officials: list[P
                      f"euro {rng.randint(500, 5000)},00 da accreditare sul conto IBAN {iban_txt} intestato al "
                      f"beneficiario;")
         remember(a.full, iban_txt)
-        paras.append(f"2) di dare atto che la ditta Edilizia {rng.choice(['Fontanelle', 'Belvedere', 'Piave', 'Sile', 'Sile Basso'])} S.r.l., P.IVA {vat}, eseguirà i "
+        # never a company named like one of the people (the benchmark would count the company as a leak)
+        firm = rng.choice([f for f in ['Fontanelle', 'Belvedere', 'Piave', 'Sile', 'Sile Basso']
+                           if not any(w in (a.last, b.last) for w in f.split())])
+        paras.append(f"2) di dare atto che la ditta Edilizia {firm} S.r.l., P.IVA {vat}, eseguirà i "
                      f"lavori di ripristino;")
         paras.append(f"3) di trasmettere il presente atto a {a.last.upper()} {a.first} e a {b.last}.")
         remember(f"{a.last.upper()} {a.first}", b.last)
@@ -269,6 +272,40 @@ def _body(kind: str, rng: random.Random, people: list[Person], officials: list[P
         paras.append(f"Il documento è stato firmato da:")
         paras.append(f"{dirigente.last.upper()} {dirigente.first.upper()} in data 01/10/2026")
         public.append(f"{dirigente.last.upper()} {dirigente.first.upper()}")
+    elif kind == "marriage_banns":
+        # Two columns, one value per line: groom and bride side by side (pattern of real banns).
+        groom, bride = (a, b) if a.sex == "M" else (b, a)
+        places = [t for t in TOWNS if t != town]
+        bp1, bp2, res2 = rng.sample(places, 3)
+        prov = lambda t: f"{t} ({rng.choice(['Tv', 'TV', 'Vr', 'Pd'])})"
+        p1, p2 = prov(bp1), prov(bp2)
+        r2 = res2
+        d1 = f"{groom.birth_day:02d}-{groom.birth_month:02d}-{groom.birth_year}"
+        d2 = f"{bride.birth_day:02d}-{bride.birth_month:02d}-{bride.birth_year}"
+        paras.append(f"L'Ufficiale dello Stato Civile del Comune di {town} rende noto che intendono contrarre "
+                     f"matrimonio:")
+        paras.extend(["@LINES", "SPOSO", "SPOSA", groom.upper_first.upper(), bride.upper_first.upper(),
+                      "nato in", "nata in", p1, p2, f"Il {d1}", f"Il {d2}", "atto nascita", "atto nascita",
+                      f"N. {rng.randint(1, 400)} P. 1 S. A", f"anno {groom.birth_year}",
+                      f"N. {rng.randint(1, 400)} P. 1 S. A", f"anno {bride.birth_year}",
+                      f"del Comune di {p1}", f"del Comune di {p2}", "residente in", "residente in",
+                      town, "(Prov.di TV)", r2, "(Prov.di TV)", "cittadinanza ITALIANA",
+                      "cittadinanza ITALIANA", "@END"])
+        remember(groom.upper_first.upper(), bride.upper_first.upper(), bp1, bp2, d1, d2, r2)
+    elif kind == "register_extract":
+        # Business register extract: officers of a company in records, one entry per line; "Sindaco"
+        # and "Consigliere" are offices of the company there, not public roles.
+        company = f"OFFICINE {rng.choice(['FONTANELLE', 'BELVEDERE', 'PIAVE', 'SILE'])} S.R.L."
+        paras.append(f"Visura ordinaria della società {company}, Registro Imprese, allegata all'avviso.")
+        paras.append("@LINES")
+        for p, office in zip(people[:3], ["Amministratore Unico", "Sindaco", "Consigliere Delegato"]):
+            dom = f"{rng.choice(STREETS).upper()} {rng.randint(1, 120)} CAP 31{rng.randint(100, 999)}"
+            bp = rng.choice(TOWNS).upper()
+            paras.extend([office, f"{p.last.upper()} {p.first.upper()}", f"Nato a {bp} (TV)  il {p.birth_date()}",
+                          f"Codice fiscale:  {p.cf()}", "domicilio", f"{rng.choice(TOWNS).upper()} (TV)", dom,
+                          "carica", office.lower(), f"Data atto di nomina: 0{rng.randint(1, 9)}/02/2020"])
+            remember(f"{p.last.upper()} {p.first.upper()}", p.cf(), p.birth_date(), dom)
+        paras.append("@END")
     elif kind == "table":
         paras.append("Vista la graduatoria dei beneficiari del contributo per l'affitto, di seguito riportata:")
         paras.append("@TABLE")
@@ -281,7 +318,8 @@ def _body(kind: str, rng: random.Random, people: list[Person], officials: list[P
 
 upper_table = True
 table_names: list[str] = []
-KINDS = ["contribution", "vehicle_order", "refunds", "cemetery", "minutes", "assignment", "table"]
+KINDS = ["contribution", "vehicle_order", "refunds", "cemetery", "minutes", "assignment", "table",
+         "marriage_banns", "register_extract"]
 
 
 def generate(seed: int = 0, kind: str | None = None, layout: str | None = None) -> SyntheticDoc:
@@ -302,7 +340,9 @@ def generate(seed: int = 0, kind: str | None = None, layout: str | None = None) 
                              "cemetery": "CONCESSIONE DI LOCULO CIMITERIALE.",
                              "minutes": "VERBALE DELLA SEDUTA DEL CONSIGLIO COMUNALE.",
                              "assignment": "AFFIDAMENTO DEL SERVIZIO DI EDUCATIVA DOMICILIARE.",
-                             "table": "APPROVAZIONE GRADUATORIA CONTRIBUTI AFFITTO."}[kind]]
+                             "table": "APPROVAZIONE GRADUATORIA CONTRIBUTI AFFITTO.",
+                             "marriage_banns": "PUBBLICAZIONE DI MATRIMONIO.",
+                             "register_extract": "AVVISO DI AGGIUDICAZIONE."}[kind]]
     global upper_table, table_names
     upper_table = rng.random() < 0.5
     table_names = [p.upper_first if upper_table else f"{p.last} {p.first}" for p in people]
@@ -317,7 +357,19 @@ def generate(seed: int = 0, kind: str | None = None, layout: str | None = None) 
     doc = pymupdf.open()
     page = doc.new_page(width=595, height=842)
     y = 50.0
+    lines_mode = False
     for i, para in enumerate(paragraphs):
+        if para in ("@LINES", "@END"):
+            lines_mode = para == "@LINES"
+            continue
+        if lines_mode:
+            # one entry per line, like the text layer of a form
+            if y > 800:
+                page = doc.new_page(width=595, height=842)
+                y = 50.0
+            page.insert_text((60, y + 9), para, fontsize=9, fontname="helv")
+            y += 13
+            continue
         if para == "@TABLE":
             # Columns: N. | COGNOME E NOME | CODICE FISCALE | IMPORTO, each cell its own text box.
             cols = [(60, 85), (90, 260), (265, 400), (405, 480)]
@@ -341,7 +393,7 @@ def generate(seed: int = 0, kind: str | None = None, layout: str | None = None) 
             left = page.insert_textbox(rect, para, fontsize=size, fontname="hebo" if bold else "helv")
         y += (rect.height - left) + 6
     doc.set_metadata({"author": people[0].full, "title": "Invented act for testing"})
-    text = "\n".join(paragraphs)
+    text = "\n".join(p for p in paragraphs if p not in ("@LINES", "@END"))
     private_people = len({v for v in private if v and v[0].isalpha() and " " in v and not v.startswith(("via", "viale", "piazza", "borgo", "vicolo"))})
     return SyntheticDoc(doc.tobytes(), text, [v for v in private if v], public, private_people, kind)
 

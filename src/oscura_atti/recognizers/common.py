@@ -42,7 +42,15 @@ def iban_ok(iban: str) -> bool:
     return int("".join(str(int(c, 36)) for c in iban[4:] + iban[:4])) % 97 == 1
 
 
+# OCR may glue a stray character to the front of the code ("IBAN 1IT60X054..."): the code no
+# longer starts a word, so IBAN_RE does not see it. After the word "IBAN" it is redacted anyway.
+IBAN_GLUED_RE = re.compile(r"(?i:\biban\b)\W{0,3}(?P<v>[0-9|lI](?=[A-Z]{2}\d{2})[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]){11,32})")
+
+
 def find_ibans(text: str) -> Iterable[Finding]:
+    for m in IBAN_GLUED_RE.finditer(text):
+        v = m.group("v").rstrip()
+        yield Finding(L.IBAN, m.start("v"), m.start("v") + len(v), v, "iban:context", 0.8)
     for m in IBAN_RE.finditer(text):
         country = m.group(1)
         if country not in IBAN_LENGTHS:

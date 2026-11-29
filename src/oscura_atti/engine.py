@@ -364,6 +364,25 @@ def _propagate(text: str, entities: list[Entity], occupied: list[tuple[int, int]
                     occupied.append((i, j))
 
 
+def _propagate_values(text: str, people: list[Entity], others: dict) -> None:
+    """A value redacted once is redacted wherever it is written the same way: an address found in a
+    person's record is also the one printed elsewhere in the document. Only values with a digit
+    (street numbers, dates, codes): a bare town name is also the name of the municipality."""
+    taken = [(m.start, m.end) for e in people for m in e.mentions] + \
+            [(m.start, m.end) for e in others.values() for m in e.mentions]
+    for (etype, _key), e in others.items():
+        if e.action != "redact" or etype not in (L.ADDRESS, L.BIRTH, L.PHONE):
+            continue
+        for value in sorted({m.text for m in e.mentions}, key=len, reverse=True):
+            if not re.search(r"\d", value) or len(value) < 6:
+                continue
+            pattern = r"\s+".join(map(re.escape, value.split()))
+            for m in re.finditer(rf"(?<!\w){pattern}(?!\w)", text, re.I):
+                if all(m.end() <= a or m.start() >= b for a, b in taken):
+                    e.mentions.append(Mention(m.start(), m.end(), m.group(), "propagated"))
+                    taken.append((m.start(), m.end()))
+
+
 def _within_one_edit(a: str, b: str) -> bool:
     if a == b:
         return True
@@ -463,7 +482,12 @@ def _personal_email(local: str, domain: str) -> bool:
 
 def _contextual_decisions(text: str, people: list[Entity], others: dict, lex: _Lexicon) -> None:
     """Values that are personal only near a private person: landlines, office e-mails, VAT numbers."""
-    private_spans = [(m.start, m.end) for e in people if e.action == "redact" for m in e.mentions]
+    # A private person is there also when only their birth data or tax code is: in a record
+    # ("Nato a ... il ... Codice fiscale ... domicilio ...") the address belongs to that person even
+    # when the name stays readable for a public role.
+    private_spans = [(m.start, m.end) for e in people if e.action == "redact" for m in e.mentions] + \
+        [(m.start, m.end) for (etype, _k), e in others.items()
+         if etype in (L.BIRTH, L.TAX_CODE) and e.action == "redact" for m in e.mentions]
 
     def private_nearby(start: int, window: int) -> bool:
         """A private person's mention shortly before, in the same sentence."""
@@ -522,6 +546,24 @@ def _only_names_between(between: str) -> bool:
             continue
         return False
     return True
+
+
+# Offices of a company (business register extracts, "visura camerale"): "Sindaco", "Consigliere",
+# "Presidente" there are members of the company's boards, private people, not public roles.
+_COMPANY_OFFICES = re.compile(
+    r"(?i:organi\s+di\s+controllo|collegio\s+sindacale|membri\s+organi|organi\s+amministrativi"
+    r"|rappresentante\s+dell['’]\s*impresa|data\s+atto\s+di\s+nomina|amministrator[ei]\s+unic[oi]"
+    r"|consiglier[ei]\s+delegat[oi]|sindac[oi]\s+(?:effettiv|supplent)|soci\s+e\s+titolari\s+di\s+diritti)")
+
+
+_RECORD_AFTER_NAME = re.compile(r"[\s,;:()\-]{0,6}(?i:nat[oa]\s+(?:a|ad|in|il)\b|c(?:odice)?\.?\s*f(?:iscale)?\.?\s*[:.]?)")
+
+
+def _company_officer(text: str, m: Mention) -> bool:
+    """A company officer's record: an office of the company nearby and the person's birth data or tax
+    code right after the name. A signature after a register extract has neither of the latter."""
+    return bool(_COMPANY_OFFICES.search(text[max(0, m.start - 300):m.end + 300])
+                and _RECORD_AFTER_NAME.match(text, m.end))
 
 
 def _role_in_context(text: str, m: Mention, lex: _Lexicon) -> str | None:
@@ -664,7 +706,7 @@ def _analyse(dt: DocumentText, pages: int, conf: Config, add: list[str] | None,
             e.action, e.reason = "keep", "kept by the operator"
         elif matches(e.key, public):
             e.action, e.reason = "keep", "public person (configuration)"
-        elif conf.role_context:
+        elif conf.role_context and not any(_company_officer(text, m) for m in e.mentions):
             for m in e.mentions:
                 role = _role_in_context(text, m, lex)
                 if role:
@@ -686,6 +728,7 @@ def _analyse(dt: DocumentText, pages: int, conf: Config, add: list[str] | None,
             e.reason = "town of residence without street: check whether it identifies the person"
 
     _contextual_decisions(text, people, others, lex)
+    _propagate_values(text, people, others)
 
     entities = sorted(people + list(others.values()), key=lambda e: e.first)
     counters: dict[str, int] = {}
@@ -822,6 +865,10 @@ def verify(pdf: bytes, analysis: Analysis, ocr_pages: list[int], ocr_language: s
             continue
         for value in sorted({m.text for m in e.mentions}, key=len, reverse=True):
             v = normalise(value)
+            # A town without house number or date ("Treviso (TV)") is also the name of the municipality
+            # printed in the header: finding it again is not a leak of the birth place or residence.
+            if e.type in (L.BIRTH, L.ADDRESS) and not re.search(r"\d", v):
+                continue
             if len(v) >= 4 and re.search(rf"(?<!\w){re.escape(v)}(?!\w)", haystack):
                 leaks.append({"label": e.label, "type": e.type})
                 break

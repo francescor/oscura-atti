@@ -154,7 +154,7 @@ def find_plates(text: str) -> Iterable[Finding]:
 
 # ---------------------------------------------------------------------------- birth and address
 
-_PLACE_WORD = rf"(?:[{UP}][{LO}{UP}'’.]*|(?:di|del|della|sul|sulla|al|de|san|santa)(?![\w'’])|d['’](?=[{UP}]))"
+_PLACE_WORD = rf"(?:[{UP}][{LO}{UP}'’.]*|(?:di|del|della|sul|sulla|al|de|san|santa)(?![\w'’])|[dD]['’][{UP}][{LO}{UP}'’.]*|d['’](?=[{UP}]))"
 PLACE = rf"[{UP}][{LO}{UP}'’.]*(?:[ \-]{_PLACE_WORD}){{0,4}}"
 _MONTHS = "(?i:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)"
 DATE = rf"(?:\d{{1,2}}[./\-]\d{{1,2}}[./\-]\d{{2,4}}|\d{{1,2}}(?:°|º)?\s+{_MONTHS}\s+\d{{4}})"
@@ -242,6 +242,53 @@ def find_addresses_after_names(text: str) -> Iterable[Finding]:
         if name and (_given(name.group(1)) or _given(name.group(2))):
             v = m.group("v").rstrip(" ,.;-")
             yield Finding(L.ADDRESS, m.start("v"), m.start("v") + len(v), v, "it:address_after_name", 0.8)
+
+
+# ------------------------------------------------------------------------ forms in two columns
+
+# Forms with two people side by side (marriage banns: groom and bride) put each label twice and then
+# the two values: "nato in nata in Treviso (TV) Padova (PD) Il 01-02-1990 Il 03-04-1992". The text
+# layer joins the cells of a row with spaces, so no sentence pattern sees a label next to its value.
+# The province in brackets ends each place: without it two places cannot be told apart.
+_PROV_REQ = r"\s*\(\s*(?i:prov(?:incia)?\.?\s*(?:di\s*)?)?[A-Za-z]{2}\s*\)"
+_COL_PLACE = rf"{PLACE}{_PROV_REQ}"
+_COL_BIRTH_RE = re.compile(
+    rf"\b{_NATO}\s+(?i:a|in|ad)\s+{_NATO}\s+(?i:a|in|ad)\s+(?P<p1>{_COL_PLACE})\s+(?P<p2>{_COL_PLACE})"
+    rf"(?:\s+(?i:il\s+)?(?P<d1>{DATE})\s+(?i:il\s+)?(?P<d2>{DATE}))?")
+_COL_RESIDENCE = r"(?i:residente\s+(?:a|in|ad)|residenza|domicilio|domiciliat[oa]\s+(?:a|in))\s*:?"
+_COL_RESIDENCE_RE = re.compile(rf"\b{_COL_RESIDENCE}\s+{_COL_RESIDENCE}\s+(?P<p1>{_COL_PLACE})\s+(?P<p2>{_COL_PLACE})")
+# "atto nascita atto nascita N. 12 P. 1 S. A anno 1990 ... del Comune di X (TV) del Comune di Y (PD)"
+_COL_REGISTRATION_RE = re.compile(
+    rf"\b(?i:atto\s+(?:di\s+)?nascita)\s+(?i:atto\s+(?:di\s+)?nascita)\b[^()]{{0,160}}?"
+    rf"(?i:del\s+comune\s+di)\s+(?P<p1>{_COL_PLACE})\s+(?i:del\s+comune\s+di)\s+(?P<p2>{_COL_PLACE})")
+_COL_PEOPLE_RE = re.compile(
+    rf"\b(?i:spos[oa]|nubend[eio])\s+(?i:spos[oa]|nubend[eio])\s+(?P<v>{T_UPPER}(?:[ \t]+{T_UPPER}){{1,6}})(?![\w'’])")
+
+
+def _split_two_names(tokens: list[str]) -> int | None:
+    """Where the second of two names written one after the other begins (each has a given name)."""
+    for k in range(2, len(tokens) - 1):
+        if any(_given(t) for t in tokens[:k]) and any(_given(t) for t in tokens[k:]) and \
+                (_given(tokens[k - 1]) or _given(tokens[k])):
+            return k
+    return None
+
+
+def find_two_columns(text: str) -> Iterable[Finding]:
+    for regex, etype, rule in ((_COL_BIRTH_RE, L.BIRTH, "it:two_columns"),
+                               (_COL_REGISTRATION_RE, L.BIRTH, "it:two_columns"),
+                               (_COL_RESIDENCE_RE, L.ADDRESS, "it:address")):
+        for m in regex.finditer(text):
+            for g in ("p1", "p2", "d1", "d2"):
+                if g in regex.groupindex and m.group(g):
+                    yield Finding(etype, m.start(g), m.end(g), m.group(g), rule, 1.0)
+    for m in _COL_PEOPLE_RE.finditer(text):
+        tokens = list(re.finditer(r"\S+", m.group("v")))
+        k = _split_two_names([t.group() for t in tokens])
+        parts = [(0, len(tokens))] if k is None else [(0, k), (k, len(tokens))]
+        for i, j in parts:
+            a, b = m.start("v") + tokens[i].start(), m.start("v") + tokens[j - 1].end()
+            yield Finding(L.PERSON, a, b, text[a:b], "it:two_columns", 1.0)
 
 
 # ---------------------------------------------------------------------------------- people cues
@@ -362,5 +409,5 @@ def find_person_cues(text: str) -> Iterable[Finding]:
 find_person_cues.uses_lines = True
 
 RECOGNIZERS = [find_codici_fiscali, find_partite_iva, find_phones, find_documents, find_plates,
-               find_birth, find_addresses, find_addresses_after_names, find_street_addresses, find_person_cues,
+               find_birth, find_two_columns, find_addresses, find_addresses_after_names, find_street_addresses, find_person_cues,
                find_names_by_given_name]

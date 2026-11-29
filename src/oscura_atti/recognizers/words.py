@@ -54,6 +54,8 @@ NOT_NAMES: dict[str, str] = {
     commissaria revisore comandante istruttore procedimento giunta consiglio comunale municipale albo pretorio
     protocollo prot allegato allegati art artt articolo legge decreto regolamento euro eur iva totale importo
     pagina pag tel fax email mail pec via viale piazza piazzale corso borgo vicolo largo località frazione
+    delegato delegata delegati unico unica effettivo effettiva supplente carica amministratore amministratrice
+    amministratori procuratore procuratrice rappresentante
     sig sigg signor signora signori dott avv geom ing arch rag prof spett gentile egregio egr nato nata
     residente cf codice fiscale partita cap tribunale corte tar ministero agenzia azienda ente enti istituto
     scuola università banca polizia carabinieri prefettura questura asl ulss inps inail anac srl spa snc sas

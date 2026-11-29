@@ -7,6 +7,21 @@ section of each version as the notes of its GitHub release.
 
 ## [Unreleased]
 
+### Fixed
+- Forms with two people side by side (marriage banns: groom and bride), where the text layer reads
+  "nato in nata in Place (TV) Place (PD) Il 01-02-1990 Il 03-04-1992": names, places and dates of birth,
+  the municipality of the birth record and the residences were left readable. Found on a real act.
+- Business register extracts ("visura camerale"): "Sindaco", "Consigliere", "Presidente" of a company
+  kept the officer's name readable as if it were a public role, and their domicile was kept as an office
+  address. A company office next to a record with birth data or tax code is no longer a public role, and an
+  address in the same record as birth data or a tax code is personal even when the name stays readable.
+- A value redacted once (address, birth data, phone) is now redacted wherever it is written the same
+  way; before, the same address printed elsewhere stayed and the copy ended in `review`.
+- A bare town (no house number, no date) found again in the copy is no longer reported as a leak: it is
+  also the name of the municipality in the header.
+- Scans: an IBAN with a character glued in front by OCR ("IBAN 1IT60...") was not recognised.
+- Place names such as "Castel d'Esempio" were cut at the apostrophe.
+
 ## [0.1.2] - 2026-11-29
 
 Recommended to anyone who redacts text files (`.txt`, `.csv`, `.xml`, `.html`, `.json`, `.md`). PDF, office
