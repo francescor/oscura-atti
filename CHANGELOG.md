@@ -7,6 +7,11 @@ section of each version as the notes of its GitHub release.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-11-29
+
+Recommended to anyone who redacts marriage banns, forms with values in columns or business register
+extracts ("visura camerale"): with earlier versions names, birth data and domiciles could stay readable.
+
 ### Fixed
 - Forms with two people side by side (marriage banns: groom and bride), where the text layer reads
   "nato in nata in Place (TV) Place (PD) Il 01-02-1990 Il 03-04-1992": names, places and dates of birth,
@@ -73,7 +78,8 @@ text with consistent labels; OCR for scanned pages; verification of the output; 
 for documents that need a human decision; CLI, Python library, MCP server (stdio and Streamable
 HTTP) and container image.
 
-[Unreleased]: https://github.com/francescor/oscura-atti/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/francescor/oscura-atti/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/francescor/oscura-atti/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/francescor/oscura-atti/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/francescor/oscura-atti/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/francescor/oscura-atti/releases/tag/v0.1.0
