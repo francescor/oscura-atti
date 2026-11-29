@@ -121,7 +121,7 @@ workflow GitHub) e hanno SBOM e attestazione di provenienza. Per controllare che
 costruita da questo repository:
 
 ```bash
-cosign verify ghcr.io/francescor/oscura-atti:0.1.3 \
+cosign verify ghcr.io/francescor/oscura-atti:0.1.4 \
   --certificate-identity-regexp '^https://github.com/francescor/oscura-atti/\.github/workflows/publish\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
