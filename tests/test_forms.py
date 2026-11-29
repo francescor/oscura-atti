@@ -159,3 +159,18 @@ def test_domicile_of_a_public_officer_is_private():
                      "Colle Fittizio (TV) via delle Prove 12"])
     text, _ = copy_text(pdf)
     assert "mario bianchi" in text and not present("via delle prove 12", text)
+
+
+def test_company_seat_that_is_also_a_directors_domicile():
+    # The seat is printed far from any person (kept as an office address) and again as the domicile in
+    # a director's record (redacted). Same value: redacted everywhere, no copy left behind.
+    cf = synthetic.tax_code("BRTFPP70C03Z999")
+    lines = ["VISURA ORDINARIA SOCIETA' DI CAPITALE", "OFFICINE ESEMPIO S.R.L.",
+             "Indirizzo Sede legale BORGO ESEMPIO (TV) VIA DEI MESTIERI 7 CAP 31099"] + \
+            ["Attività prevalente: lavorazioni meccaniche di precisione per conto terzi."] * 12 + \
+            ["Amministratori", "Amministratore Unico", "BORTOLAN FILIPPO", "Rappresentante dell'impresa",
+             "Nato a VILLA PROVA (TV)  il 03/03/1970", f"Codice fiscale:  {cf}", "domicilio",
+             "BORGO ESEMPIO (TV)", "VIA DEI MESTIERI 7 CAP 31099", "carica", "amministratore unico"]
+    text, report = copy_text(lines_pdf(lines))
+    assert not present("via dei mestieri 7", text) and report["leaks"] == []
+    assert "officine esempio" in text
