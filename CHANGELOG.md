@@ -7,6 +7,17 @@ section of each version as the notes of its GitHub release.
 
 ## [Unreleased]
 
+### Fixed
+- Text input (`.txt`, `.csv`, `.xml`, `.html`, `.json`, `.md`): pages with many long lines came out empty,
+  without an error. Long lines are now wrapped before the page is filled, without cutting values such
+  as tax codes and phone numbers where a space or a separator allows it.
+- Text input: characters outside Latin-1 (`€`, curly quotes, dashes, names such as `Łukasz`, Greek, Cyrillic)
+  came out as `?`; the text is now typeset with an embedded Unicode font. Invisible characters
+  (zero-width spaces, soft hyphens...) are removed and special spaces made plain, so they cannot hide a
+  value from the recognizers.
+- Text input: files that are not UTF-8 (Windows-1252 / ISO-8859-1, as many CSV exports, and UTF-16) lost
+  their accented letters; the encoding is now detected.
+
 ## [0.1.1] - 2026-11-28
 
 ### Added
