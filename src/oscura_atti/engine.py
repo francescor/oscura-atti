@@ -364,10 +364,24 @@ def _propagate(text: str, entities: list[Entity], occupied: list[tuple[int, int]
                     occupied.append((i, j))
 
 
+def _contains(big: str, small: str) -> bool:
+    """`small` inside `big` as whole words ("via roma 1" is not inside "via roma 12")."""
+    return bool(re.search(rf"(?<!\w){re.escape(small)}(?!\w)", big))
+
+
 def _propagate_values(text: str, people: list[Entity], others: dict) -> None:
     """A value redacted once is redacted wherever it is written the same way: an address found in a
     person's record is also the one printed elsewhere in the document. Only values with a digit
     (street numbers, dates, codes): a bare town name is also the name of the municipality."""
+    # An address kept as an office (a company's seat) that is also a private person's domicile in the
+    # same document: it is that person's address too, so it is redacted wherever it is printed.
+    private_addresses = {normalise(m.text) for (etype, _k), e in others.items()
+                         if etype == L.ADDRESS and e.action == "redact" for m in e.mentions if re.search(r"\d", m.text)}
+    for (etype, _k), e in others.items():
+        if etype == L.ADDRESS and e.action == "keep" and e.reason.startswith("address of an office") and \
+                any(_contains(normalise(m.text), a) or _contains(a, normalise(m.text))
+                    for m in e.mentions for a in private_addresses):
+            e.action, e.reason = "redact", "also the address of a private person in this document"
     taken = [(m.start, m.end) for e in people for m in e.mentions] + \
             [(m.start, m.end) for e in others.values() for m in e.mentions]
     for (etype, _key), e in others.items():

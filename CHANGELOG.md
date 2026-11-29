@@ -7,6 +7,11 @@ section of each version as the notes of its GitHub release.
 
 ## [Unreleased]
 
+### Fixed
+- An address kept as an office (a company's seat) that is also a private person's domicile in the same
+  document (a director with domicile at the company seat) is now redacted everywhere: before, it stayed where
+  printed as the seat and the copy ended in `review`. Found on a real business register extract.
+
 ## [0.1.3] - 2026-11-29
 
 Recommended to anyone who redacts marriage banns, forms with values in columns or business register
