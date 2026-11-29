@@ -10,6 +10,7 @@ The redacted copy of a non-PDF document is always a PDF.
 
 from __future__ import annotations
 
+import codecs
 import re
 import shutil
 import subprocess
@@ -28,6 +29,9 @@ SUPPORTED = (".pdf", ".p7m") + IMAGE + OFFICE + TEXT
 TEXT_SIZE, TEXT_LEADING, TEXT_MARGIN, TEXT_WIDTH = 8, 11, 40, 515   # points, on an A4 page
 TEXT_COLUMNS = 105   # 8 pt Courier is 4.8 pt wide: 107 characters fit in the width
 TEXT_ROWS = 65
+# UTF-32 first: its little-endian mark starts with the UTF-16 one.
+_BOMS = ((codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"), (codecs.BOM_UTF8, "utf-8-sig"),
+         (codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16"))
 _INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u2060\ufeff\x00-\x08\x0e-\x1b\x1f\x7f-\x84\x86-\x9f]")
 _SPACES = re.compile("[\u00a0\u2000-\u200a\u202f\u205f\u3000]")
 _SEPARATOR = re.compile(r"""[;,|<>{}\[\]"&?=]""")
@@ -65,6 +69,25 @@ def _wrap(line: str, width: int) -> list[str]:
             row = row[cut:]
         rows.append(row)
     return rows or [""]
+
+
+def decode_text(data: bytes) -> str:
+    """Text files do not say their encoding: byte order mark, UTF-16, UTF-8, else Windows-1252.
+
+    A wrong guess turns accented letters into other characters and can hide a name.
+    """
+    for bom, encoding in _BOMS:
+        if data.startswith(bom):
+            return data.decode(encoding, errors="replace")
+    # UTF-16 without a mark: in Latin text one byte out of two is zero.
+    even, odd = data[0::2].count(0), data[1::2].count(0)
+    if max(even, odd) > len(data) * 0.2 and min(even, odd) < max(even, odd) * 0.1:
+        return data.decode("utf-16-be" if even > odd else "utf-16-le", errors="replace")
+    utf8 = data.decode("utf-8", errors="replace")
+    invalid = utf8.count("\ufffd")
+    if invalid and invalid > sum(1 for c in utf8 if c > "\x7f" and c != "\ufffd"):
+        return data.decode("cp1252", errors="replace")   # a superset of the printable ISO-8859-1
+    return utf8   # valid, or UTF-8 with a few damaged bytes
 
 
 def _clean(text: str) -> str:
@@ -127,5 +150,5 @@ def to_pdf(data: bytes, filename: str) -> tuple[bytes, str | None]:
     if ext in OFFICE:
         return office_to_pdf(data, ext), ext
     if ext in TEXT:
-        return text_to_pdf(data.decode("utf-8", errors="replace")), ext
+        return text_to_pdf(decode_text(data)), ext
     raise UnsupportedFormat(f"unsupported format: {ext or filename}")

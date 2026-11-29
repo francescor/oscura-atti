@@ -8,7 +8,7 @@ import pytest
 
 from oscura_atti import service, synthetic
 from oscura_atti.bench import output_text, present
-from oscura_atti.convert import TEXT_COLUMNS, UnsupportedFormat, _wrap, text_to_pdf, to_pdf
+from oscura_atti.convert import TEXT_COLUMNS, UnsupportedFormat, _wrap, decode_text, text_to_pdf, to_pdf
 
 HAS_SOFFICE = shutil.which("soffice") is not None
 HAS_TESSERACT = shutil.which("tesseract") is not None
@@ -85,6 +85,32 @@ def test_text_unicode_names_are_redacted(name):
     assert "persona 1" in text
     for part in ("ukasz", "wójcik", "wojcik", "angelo", "mario", "rossi", "nicol"):
         assert part not in text
+
+
+ACCENTED = "Cognome;Città\r\nNicolò D’Angelò;Forlì – perché € 100\r\n"
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "cp1252", "utf-16", "utf-16-le", "utf-16-be", "utf-32"])
+def test_text_encodings(encoding):
+    assert decode_text(ACCENTED.encode(encoding)) == ACCENTED
+
+
+@pytest.mark.parametrize("text", ["", "a", "plain", "Forlì", "è"])
+def test_short_texts(text):
+    assert decode_text(text.encode()) == text
+    assert decode_text(text.encode("cp1252")) == text
+
+
+def test_damaged_utf8_is_still_utf8():
+    assert decode_text(ACCENTED.encode() + b"\xc3") == ACCENTED + "\ufffd"
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "cp1252", "utf-16", "utf-16-le"])
+def test_accented_names_are_redacted_in_every_encoding(encoding):
+    data = "Vista l'istanza del sig. Nicolò Cantù, residente a Forlì.".encode(encoding)
+    out, _ = service.redact_file(data, "elenco.csv")
+    text = output_text(out, ocr=False)
+    assert "persona 1" in text and "nicol" not in text and "cant" not in text
 
 
 @pytest.mark.skipif(not HAS_TESSERACT, reason="tesseract not installed")
