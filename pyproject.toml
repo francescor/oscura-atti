@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oscura-atti"
-version = "0.1.3"
+version = "0.1.4"
 description = "Redact personal data (PII) in public-sector documents with consistent labels (Person 1, Person 2...) instead of black boxes. Local and rule-based: CLI, library and MCP server."
 readme = "README.md"
 license = "AGPL-3.0-or-later"

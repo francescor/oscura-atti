@@ -7,6 +7,8 @@ section of each version as the notes of its GitHub release.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-11-29
+
 ### Fixed
 - An address kept as an office (a company's seat) that is also a private person's domicile in the same
   document (a director with domicile at the company seat) is now redacted everywhere: before, it stayed where
@@ -83,7 +85,8 @@ text with consistent labels; OCR for scanned pages; verification of the output; 
 for documents that need a human decision; CLI, Python library, MCP server (stdio and Streamable
 HTTP) and container image.
 
-[Unreleased]: https://github.com/francescor/oscura-atti/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/francescor/oscura-atti/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/francescor/oscura-atti/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/francescor/oscura-atti/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/francescor/oscura-atti/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/francescor/oscura-atti/compare/v0.1.0...v0.1.1
