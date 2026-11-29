@@ -7,6 +7,11 @@ section of each version as the notes of its GitHub release.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-29
+
+Recommended to anyone who redacts text files (`.txt`, `.csv`, `.xml`, `.html`, `.json`, `.md`). PDF, office
+documents and images are not affected.
+
 ### Fixed
 - Text input (`.txt`, `.csv`, `.xml`, `.html`, `.json`, `.md`): pages with many long lines came out empty,
   without an error. Long lines are now wrapped before the page is filled, without cutting values such
@@ -16,7 +21,8 @@ section of each version as the notes of its GitHub release.
   (zero-width spaces, soft hyphens...) are removed and special spaces made plain, so they cannot hide a
   value from the recognizers.
 - Text input: files that are not UTF-8 (Windows-1252 / ISO-8859-1, as many CSV exports, and UTF-16) lost
-  their accented letters; the encoding is now detected.
+  their accented letters, and names with accents could stay partly readable in the redacted copy. The
+  encoding is now detected. **Check again the redacted copies of such files made with earlier versions.**
 
 ## [0.1.1] - 2026-11-28
 
@@ -52,6 +58,7 @@ text with consistent labels; OCR for scanned pages; verification of the output; 
 for documents that need a human decision; CLI, Python library, MCP server (stdio and Streamable
 HTTP) and container image.
 
-[Unreleased]: https://github.com/francescor/oscura-atti/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/francescor/oscura-atti/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/francescor/oscura-atti/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/francescor/oscura-atti/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/francescor/oscura-atti/releases/tag/v0.1.0
