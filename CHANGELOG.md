@@ -24,9 +24,6 @@ documents and images are not affected.
   their accented letters, and names with accents could stay partly readable in the redacted copy. The
   encoding is now detected. **Check again the redacted copies of such files made with earlier versions.**
 
-### Changed
-- README: mcprush badge.
-
 ## [0.1.1] - 2026-11-28
 
 ### Added

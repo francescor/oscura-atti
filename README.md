@@ -8,7 +8,6 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/francescor/oscura-atti/badge)](https://scorecard.dev/viewer/?uri=github.com/francescor/oscura-atti)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![francescor/oscura-atti MCP server](https://glama.ai/mcp/servers/francescor/oscura-atti/badges/score.svg)](https://glama.ai/mcp/servers/francescor/oscura-atti)
-[![Oscura Atti MCP on mcprush](https://mcprush.com/badge/oscura-atti-mcp/score.svg)](https://mcprush.com/to/oscura-atti-mcp?ref=badge)
 
 <!-- mcp-name: io.github.francescor/oscura-atti -->
 
