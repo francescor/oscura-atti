@@ -37,6 +37,6 @@ body:
     id: env
     attributes:
       label: Version and environment
-      placeholder: "oscura-atti 0.1.1, Python 3.12, Linux / macOS / Windows, Docker image tag"
+      placeholder: "oscura-atti 0.1.2, Python 3.12, Linux / macOS / Windows, Docker image tag"
     validations:
       required: true

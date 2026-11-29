@@ -8,6 +8,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/francescor/oscura-atti/badge)](https://scorecard.dev/viewer/?uri=github.com/francescor/oscura-atti)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![francescor/oscura-atti MCP server](https://glama.ai/mcp/servers/francescor/oscura-atti/badges/score.svg)](https://glama.ai/mcp/servers/francescor/oscura-atti)
+[![Oscura Atti MCP on mcprush](https://mcprush.com/badge/oscura-atti-mcp/score.svg)](https://mcprush.com/to/oscura-atti-mcp?ref=badge)
 
 <!-- mcp-name: io.github.francescor/oscura-atti -->
 
@@ -115,7 +116,7 @@ Release images are signed with [cosign](https://docs.sigstore.dev/) (keyless, by
 and carry an SBOM and build provenance. To check that an image was built from this repository:
 
 ```bash
-cosign verify ghcr.io/francescor/oscura-atti:0.1.1 \
+cosign verify ghcr.io/francescor/oscura-atti:0.1.2 \
   --certificate-identity-regexp '^https://github.com/francescor/oscura-atti/\.github/workflows/publish\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
