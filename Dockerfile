@@ -1,7 +1,7 @@
 # oscura-atti: CLI + MCP server, with OCR (Tesseract) and office conversion (LibreOffice).
 #   docker build -t oscura-atti .
 #   docker build -t oscura-atti:slim --build-arg WITH_OFFICE=false .   # without LibreOffice (~600 MB smaller)
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 # Ownership marker for the official MCP Registry: must match "name" in server.json.
 LABEL io.modelcontextprotocol.server.name="io.github.francescor/oscura-atti"
